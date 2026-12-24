@@ -1,0 +1,80 @@
+﻿@font-face {
+  font-family: Fraunces;
+  src: url(/fonts/fraunces-latin-standard-normal.woff2) format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fraunces;
+  src: url(/fonts/fraunces-latin-standard-italic.woff2) format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DM Sans';
+  src: url(/fonts/dm-sans-latin-wght-normal.woff2) format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --paper: #faf8f1;
+  --ink: #10151b;
+  --teal: #086164;
+  --sign: #75e4df;
+  --muted: #545c60;
+  --rule: #d9d9cf;
+  --dust: #c7cece;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --serif: Fraunces, serif;
+  --sans: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.5 var(--sans);
+  font-synthesis: none;
+  -webkit-text-size-adjust: 100%;
+  scrollbar-gutter: stable;
+}
+html,
+dialog {
+  scrollbar-width: thin;
+  scrollbar-color: #658581 transparent;
+}
+dialog {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  touch-action: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open]::backdrop {
+    animation: veil-in 0.28s ease-out;
+  }
+  dialog[open].closing::backdrop {
+    animation: veil-out 0.22s ease-in forwards;
+  }
+}
+@keyframes veil-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes veil-out {
+  to {
+    opacity: 0;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 3px;
+}
+::selection {
+  background: var(--sign);
+  color: var(--ink);
+}
+[hidden] {
+  display: none !important;
+}

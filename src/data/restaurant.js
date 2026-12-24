@@ -1,0 +1,46 @@
+﻿export const restaurant = {
+  id: 'cafe70-seawoods',
+  name: 'Café 70°',
+  location: 'Seawoods, Navi Mumbai',
+  defaultTable: '07',
+  photos: {
+    feature: '/assets/penne-c85dcb.webp',
+    pair: '/assets/pastas-177f88.webp',
+    room: '/assets/room-e6c9a5.webp',
+    waiting: '/assets/tables-d13eab.webp',
+    sandwich: '/assets/toast-b4062b.webp',
+  },
+  categoryImages: { Sandwiches: '/assets/toast-b4062b.webp' },
+  specials: { name: '₹70 at 70°', ids: ['coffee', 'fries', 'garlic'] },
+  categories: [
+    'Pasta',
+    'Appetizers',
+    'Fries',
+    'Sandwiches',
+    'Garlic Bread',
+    'Cold Coffee',
+    'Burgers',
+    'Pizza',
+  ],
+  combos: [
+    ['white', 'red'],
+    ['white', 'corn'],
+    ['red', 'garlic'],
+    ['chicken', 'fries'],
+    ['peri', 'coffee'],
+    ['grilled', 'coffee'],
+    ['fries', 'coffee'],
+  ],
+  moods: {
+    Cheesy: ['white', 'corn', 'cheesy', 'cheesyPeri', 'cheeseGarlic', 'grilled', 'pizza', 'chilli'],
+    Spicy: ['tandoori', 'paneer', 'peri', 'chilli', 'poppers'],
+    Sweet: ['ice', 'chocolate', 'crush'],
+  },
+  recommendations: true,
+  analytics: false,
+}
+export const picks = {
+  table: ['corn', 'fries', 'garlic', 'pizza'],
+  lunch: ['white', 'paneer', 'club', 'chicken'],
+  coffee: ['coffee', 'ice', 'mayo', 'wedges'],
+}
