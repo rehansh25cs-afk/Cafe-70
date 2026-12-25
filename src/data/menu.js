@@ -272,6 +272,26 @@ const rows = [
     'grilled',
   ],
 ]
+// Position the featured dish within the original café photo, including
+// when several dishes appear together. See PHOTO-SOURCES.md for provenance.
+const dishPhotos = {
+  white: { src: restaurant.photos.feature, alt: 'White sauce penne with grated cheese and toast' },
+  red: {
+    src: restaurant.photos.pair,
+    alt: 'Red sauce pasta in the foreground of two skillets',
+    position: 'center bottom',
+  },
+  fries: {
+    src: '/assets/classic-fries.webp',
+    alt: 'Classic fries in a paper cone with ketchup',
+    position: 'center 35%',
+  },
+  garlic: {
+    src: '/assets/garlic-bread-with-pasta.webp',
+    alt: 'Garlic bread served alongside pasta',
+    position: 'center 14%',
+  },
+}
 const keywords = {
   white: ['alfredo'],
   red: ['tomato pasta'],
@@ -289,7 +309,9 @@ export const menu = rows.map(([id, name, price, category, description, ingredien
   category,
   description,
   ingredients: ingredients.split(', '),
-  images: id === 'white' ? [restaurant.photos.feature] : [],
+  images: dishPhotos[id] ? [dishPhotos[id].src] : [],
+  photoAlt: dishPhotos[id]?.alt,
+  photoPosition: dishPhotos[id]?.position,
   featured: id === 'white',
   dietaryType: ['chicken', 'chickenRed', 'mayo'].includes(id) ? 'Non-veg' : 'Veg',
   pieces: id === 'corn' ? 8 : null,

@@ -6,7 +6,7 @@ export function useDialogScroll(ref) {
   useLayoutEffect(() => {
     const dialog = ref.current
     function containScroll(event) {
-      if (!event.cancelable || event.ctrlKey || event.touches?.length > 1) return
+      if (event.defaultPrevented || !event.cancelable || event.ctrlKey || event.touches?.length > 1) return
       const { clientX, clientY } = event.touches?.[0] ?? event
       const { top, bottom, left, right } = dialog.getBoundingClientRect()
       const outside = clientX < left || clientX > right || clientY < top || clientY > bottom

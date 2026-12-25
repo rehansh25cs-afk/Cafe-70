@@ -10,7 +10,12 @@
     waiting: '/assets/tables-d13eab.webp',
     sandwich: '/assets/toast-b4062b.webp',
   },
-  categoryImages: { Sandwiches: '/assets/toast-b4062b.webp' },
+  // Gallery images with no confirmed variant stay on the section header.
+  categoryImages: {
+    Sandwiches: { src: '/assets/grilled-sandwich.webp', alt: 'Grilled sandwich at Café 70°' },
+    'Cold Coffee': { src: '/assets/cafe-drink.webp', alt: 'A chilled café drink in a tall glass' },
+    Pizza: { src: '/assets/cafe-pizza.webp', alt: 'Café pizza served on a wooden board' },
+  },
   specials: { name: '₹70 at 70°', ids: ['coffee', 'fries', 'garlic'] },
   categories: [
     'Pasta',

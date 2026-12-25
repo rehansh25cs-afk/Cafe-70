@@ -26,6 +26,7 @@
   --rule: #d9d9cf;
   --dust: #c7cece;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --press: 150ms var(--ease-out);
   --serif: Fraunces, serif;
   --sans: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
   background: var(--paper);
@@ -35,10 +36,50 @@
   -webkit-text-size-adjust: 100%;
   scrollbar-gutter: stable;
 }
-html,
-dialog {
-  scrollbar-width: thin;
-  scrollbar-color: #658581 transparent;
+/* Keep native scrolling and a generous grab area around the visible thumb. */
+@media (forced-colors: none) and (pointer: fine) {
+  :is(html, dialog, .compare) {
+    --scroll-thumb: #658581;
+    --scroll-hover: var(--teal);
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
+  :is(#lightbox, dialog.wait) {
+    --scroll-thumb: #84a9a5;
+    --scroll-hover: var(--sign);
+  }
+  @supports selector(::-webkit-scrollbar) {
+    :is(html, dialog, .compare) {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+    :is(html, dialog, .compare)::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+      background: transparent;
+    }
+    :is(html, dialog, .compare)::-webkit-scrollbar-button {
+      display: none;
+    }
+    :is(html, dialog, .compare)::-webkit-scrollbar-track {
+      margin: 6px;
+    }
+    :is(html, dialog, .compare)::-webkit-scrollbar-thumb {
+      min-height: 44px;
+      min-width: 44px;
+      border: 3px solid transparent;
+      border-radius: 12px;
+      background: var(--scroll-thumb) padding-box;
+    }
+    :is(html, dialog, .compare)::-webkit-scrollbar-thumb:hover {
+      background-color: var(--scroll-hover);
+      border-width: 2px;
+    }
+    :is(html, dialog, .compare)::-webkit-scrollbar-thumb:active {
+      background-color: var(--scroll-hover);
+      border-width: 1px;
+    }
+  }
 }
 dialog {
   overscroll-behavior: contain;
@@ -48,10 +89,10 @@ dialog::backdrop {
 }
 @media (prefers-reduced-motion: no-preference) {
   dialog[open]::backdrop {
-    animation: veil-in 0.28s ease-out;
+    animation: veil-in 250ms var(--ease-out);
   }
   dialog[open].closing::backdrop {
-    animation: veil-out 0.22s ease-in forwards;
+    animation: veil-out 200ms var(--ease-out) forwards;
   }
 }
 @keyframes veil-in {

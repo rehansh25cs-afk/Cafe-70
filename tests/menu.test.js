@@ -1,5 +1,6 @@
 ﻿import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { statSync } from 'node:fs'
 import { defaults, search, options, remaining, pairing, eligible, total } from '../src/menu/engine.js'
 import { byId, menu } from '../src/data/menu.js'
 import { restaurant } from '../src/data/restaurant.js'
@@ -7,6 +8,16 @@ const visit = { filters: defaults, budget: 300, bag: {}, extra: {}, history: [],
 test('Catalogue integrity', () => {
   assert.equal(Object.keys(byId).length, 30)
   for (const d of menu) for (const id of d.recommendedPairings) assert.ok(byId[id] && d.id !== id)
+})
+test('Menu photos have local files and descriptions, with distinct images per dish', () => {
+  const dishes = menu.filter((d) => d.images.length)
+  const photos = dishes.map((d) => ({ src: d.images[0], alt: d.photoAlt }))
+  assert.equal(new Set(photos.map((photo) => photo.src)).size, dishes.length)
+  for (const { src, alt } of [...photos, ...Object.values(restaurant.categoryImages)]) {
+    assert.ok(alt?.trim(), src)
+    assert.match(src, /^\/assets\//)
+    assert.ok(statSync(new URL('../public' + src, import.meta.url)).size > 0, src)
+  }
 })
 test('Partial and fuzzy search respect food preferences', () => {
   for (const q of ['WHITE pasta', 'patsa', 'alfredo', 'cheese'])

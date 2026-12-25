@@ -50,10 +50,21 @@ body:has(.menu-app) {
     transition:
       color 0.16s,
       background-color 0.16s,
-      transform 0.16s;
+      scale var(--press);
   }
-  & button:active:not(:disabled) {
-    transform: scale(0.97);
+  & :is(button:enabled, a):active {
+    opacity: 0.8;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    & :is(button:enabled, a):not(.read):active {
+      scale: 0.97;
+    }
+    & article.dish {
+      transition: scale var(--press);
+    }
+    & article.dish:has(:is(.read, .details-link):active) {
+      scale: 0.985;
+    }
   }
   & button:disabled {
     opacity: 0.48;
@@ -256,16 +267,14 @@ body:has(.menu-app) {
   }
   & .category-nav div {
     display: flex;
-    gap: 24px;
+    gap: 19px;
     overflow-x: auto;
     scrollbar-width: none;
     position: relative;
     flex: 1;
   }
   & .category-nav div button {
-    transition:
-      color 0.25s,
-      border-color 0.25s;
+    padding-inline: 2px;
     flex: none;
     white-space: nowrap;
     min-height: 51px;
@@ -279,7 +288,20 @@ body:has(.menu-app) {
   }
   & .category-nav button[aria-current] {
     color: var(--teal);
-    border-color: var(--teal);
+  }
+  & .category-indicator {
+    position: absolute;
+    inset: auto auto 0 0;
+    width: 1px;
+    height: 3px;
+    background: var(--teal);
+    transform-origin: left;
+    transition: transform 200ms var(--ease-out);
+    pointer-events: none;
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+      background: Highlight;
+    }
   }
   & .category-nav > button {
     border-left: 1px solid var(--rule);
@@ -291,7 +313,6 @@ body:has(.menu-app) {
   & [data-category] {
     scroll-margin-top: 53px;
     padding-top: 25px;
-    animation: rise 0.22s ease-out;
   }
   & [data-category] > h2 {
     display: flex;
@@ -306,7 +327,12 @@ body:has(.menu-app) {
   }
   & [data-category] > img {
     max-width: 420px;
-    margin: 18px auto 0;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    margin: 18px auto 4px;
+  }
+  & [data-category='Cold Coffee'] > img {
+    object-position: center 65%;
   }
   & article.dish {
     border-bottom: 1px solid var(--rule);
@@ -322,8 +348,23 @@ body:has(.menu-app) {
     text-align: left;
     font-weight: 400;
   }
-  & .read img {
+  & .dish-photo {
+    display: block;
+    aspect-ratio: 3 / 2;
+    border-radius: 10px;
+    overflow: hidden;
     margin-bottom: 15px;
+  }
+  & .dish-photo[data-photo='garlic'] {
+    aspect-ratio: 2.75 / 1;
+  }
+  & .dish-photo img {
+    height: 100%;
+    object-fit: cover;
+    margin: 0;
+  }
+  & .dish-photo:has(img[hidden]) {
+    display: none;
   }
   & .read strong {
     transition: color 0.22s;
@@ -395,13 +436,13 @@ body:has(.menu-app) {
   & .row-tools .step,
   & .step output,
   & .dock span {
-    animation: pop-in 0.42s var(--ease-out);
+    animation: pop-in 200ms var(--ease-out);
   }
   & .dock {
-    animation: dock-in 0.42s var(--ease-out);
+    animation: item-in 200ms var(--ease-out);
   }
   & .order-item.added {
-    animation: item-in 1.4s ease-out;
+    animation: item-in 250ms var(--ease-out);
   }
   & .added-mark {
     display: inline-flex;
@@ -503,6 +544,17 @@ body:has(.menu-app) {
     scrollbar-gutter: stable;
     scroll-padding-block: 74px 100px;
   }
+  /* Leave the rounded corners and sticky dish controls clear. */
+  @supports selector(::-webkit-scrollbar) {
+    @media (forced-colors: none) and (pointer: fine) {
+      & .sheet::-webkit-scrollbar-track {
+        margin-block: 22px;
+      }
+      & .sheet.dish::-webkit-scrollbar-track {
+        margin-block: 66px 78px;
+      }
+    }
+  }
   & .sheet::backdrop {
     background: rgba(12, 21, 23, 0.57);
   }
@@ -522,11 +574,27 @@ body:has(.menu-app) {
   & .sheet header button {
     margin-right: -9px;
   }
+  @media (max-width: 767px) {
+    & .sheet header {
+      /* Keep a pull on the handle separate from momentum in the photo and text. */
+      touch-action: pinch-zoom;
+    }
+    & .sheet header::before {
+      content: '';
+      position: absolute;
+      top: 6px;
+      left: calc(50% - 18px);
+      width: 36px;
+      height: 4px;
+      background: var(--rule);
+      border-radius: 4px;
+    }
+  }
   & .sheet h1 {
     font: italic 600 25px/1.1 var(--serif);
     letter-spacing: -0.035em;
   }
-  & .sheet img {
+  & .sheet-body > img {
     margin-bottom: 18px;
   }
   & .sheet .line h2 {
@@ -699,46 +767,22 @@ body:has(.menu-app) {
     margin-left: 16px;
   }
 }
-@keyframes dock-in {
-  from {
-    opacity: 0;
-    transform: translateY(100%);
-  }
-}
 @keyframes pop-in {
   from {
     opacity: 0.25;
-    transform: translateY(4px) scale(0.8);
-  }
-  55% {
-    opacity: 1;
-    transform: scale(1.06);
+    transform: translateY(2px) scale(0.95);
   }
 }
 @keyframes item-in {
   from {
-    opacity: 0.3;
-    transform: translateY(12px);
-  }
-  24% {
-    opacity: 1;
-    transform: none;
-    background: #dff7ef;
-    box-shadow:
-      8px 0 #dff7ef,
-      -8px 0 #dff7ef;
-  }
-  to {
-    background: transparent;
-    box-shadow:
-      8px 0 transparent,
-      -8px 0 transparent;
+    opacity: 0.65;
+    transform: translateY(5px);
   }
 }
 @keyframes added-in {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.85);
+    transform: translateY(6px) scale(0.95);
   }
   17%,
   84% {
@@ -748,12 +792,6 @@ body:has(.menu-app) {
   to {
     opacity: 0;
     transform: translateY(-4px);
-  }
-}
-@keyframes rise {
-  from {
-    opacity: 0.4;
-    transform: translateY(5px);
   }
 }
 @media (min-width: 768px) {
@@ -783,10 +821,25 @@ body:has(.menu-app) {
   .menu-app [data-category] > h2 {
     grid-column: 1/-1;
   }
-  .menu-app .feature,
-  .menu-app [data-category] > img {
-    grid-row: span 3;
+  .menu-app [data-category] > img,
+  .menu-app [data-category='Fries'] article:has(.dish-photo) {
+    grid-row: span 2;
     align-self: start;
+  }
+  .menu-app [data-category='Sandwiches'] > img,
+  .menu-app [data-category='Cold Coffee'] > img {
+    grid-row: span 4;
+  }
+  .menu-app [data-category='Cold Coffee'] > img {
+    aspect-ratio: 4 / 5;
+    max-height: calc(100dvh - 165px);
+  }
+  .menu-app [data-category='Pasta'] article:has(.dish-photo) {
+    padding-top: 8px;
+  }
+  .menu-app [data-category='Pasta'] article:has(.dish-photo) strong {
+    font: 570 clamp(22px, 2.4vw, 27px)/1.12 var(--serif);
+    letter-spacing: -0.04em;
   }
   .menu-app article.dish {
     display: flex;
@@ -874,7 +927,15 @@ body:has(.menu-app) {
     gap: 6px;
   }
 }
-@media (hover: hover) {
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .menu-app .dish-photo img {
+    transition: transform 250ms var(--ease-out);
+  }
+  .menu-app article.dish:hover .dish-photo img {
+    transform: scale(1.035);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .menu-app .read:hover strong {
     color: var(--teal);
   }
@@ -890,12 +951,6 @@ body:has(.menu-app) {
     animation: none !important;
     transition: none !important;
   }
-}
-.menu-app .category-nav div button {
-  padding-inline: 2px;
-}
-.menu-app .category-nav div {
-  gap: 19px;
 }
 .menu-app :is(button, input, select, summary) {
   scroll-margin-top: 65px;

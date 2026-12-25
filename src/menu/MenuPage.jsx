@@ -1,6 +1,7 @@
 ﻿import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import gsap from 'gsap'
+import { reducedMotion } from '../motion'
+import { useSheetMotion } from './useSheetMotion'
 import { useDialogScroll } from '../useDialogScroll'
 import {
   Search,
@@ -19,24 +20,47 @@ import { restaurant } from '../data/restaurant'
 import { categories } from '../data/menu'
 import { defaults, total, money, count, search, track } from './engine'
 import { Photo, Row } from './Items'
+import Results from './Results'
 import { Comparison, DishDetails, Filters, Help, Saved } from './Explore'
 import { MyList, WaiterView, Waiting } from './Orders'
 import '../styles/menu.css'
 
-function Categories({ names, jump }) {
+function alignIndicator(line, animate) {
+  const rail = line.parentNode
+  const node = rail.querySelector('[aria-current]')
+  if (!node) return
+  const left = node.offsetLeft
+  const width = node.offsetWidth
+  const center = left - (rail.clientWidth - width) / 2
+  line.style.transform = `translateX(${left}px) scaleX(${width})`
+  rail.scrollTo({ left: center, behavior: animate && !reducedMotion.matches ? 'smooth' : 'instant' })
+}
+
+function Categories({ names, jump, target }) {
   const [active, set] = useState(names[0])
   const { open } = useVisit()
   const nav = useRef()
+  const indicator = useRef()
   const signature = names.join(',')
   useLayoutEffect(() => {
     const sections = [...document.querySelectorAll('[data-category]')]
+    // Several short categories can share the same final scroll position.
+    let selected = sections.find((s) => s.dataset.category === target?.category)
+    let atEnd = false
     let frame
     function update() {
       frame = null
-      const edge = nav.current.offsetHeight + 12
-      const visible = sections.filter((s) => s.getBoundingClientRect().top <= edge)
-      const last = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
-      set((last ? sections.at(-1) : visible.at(-1) || sections[0])?.dataset.category)
+      const edge = nav.current.offsetHeight
+      const last = scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2
+      if (atEnd && !last) selected = null
+      atEnd = last
+      let current
+      if (last) {
+        current = selected?.getBoundingClientRect().top >= edge - 2 ? selected : sections.at(-1)
+      } else {
+        current = sections.findLast((s) => s.getBoundingClientRect().top <= edge + 12) || sections[0]
+      }
+      set(current?.dataset.category)
     }
     function queue() {
       if (!frame) frame = requestAnimationFrame(update)
@@ -49,21 +73,24 @@ function Categories({ names, jump }) {
       window.removeEventListener('resize', queue)
       cancelAnimationFrame(frame)
     }
+  }, [signature, target])
+  useLayoutEffect(() => {
+    alignIndicator(indicator.current, true)
+    track('category_viewed', { category: active })
+  }, [active])
+  useLayoutEffect(() => {
+    // Font swaps and rotation can move a tab even if its own width stays fixed.
+    const line = indicator.current
+    const rail = line.parentNode
+    const observer = new ResizeObserver(() => alignIndicator(line, false))
+    observer.observe(rail)
+    rail.querySelectorAll('button').forEach((button) => observer.observe(button))
+    return () => observer.disconnect()
   }, [signature])
-  useEffect(() => {
-    const node = nav.current.querySelector('[aria-current]')
-    if (node) {
-      const rail = node.parentNode
-      rail.scrollTo({
-        left: node.offsetLeft - (rail.clientWidth - node.clientWidth) / 2,
-        behavior: 'instant',
-      })
-      track('category_viewed', { category: active })
-    }
-  }, [active, signature])
   return (
     <nav ref={nav} className="category-nav" aria-label="Menu categories">
       <div>
+        <span className="category-indicator" ref={indicator} aria-hidden="true" />
         {names.map((c) => (
           <button key={c} aria-current={active === c ? 'true' : undefined} onClick={() => jump(c)}>
             {c}
@@ -88,15 +115,12 @@ const panels = {
   categories: ['All categories'],
   venue: ['About the café'],
 }
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-const mobile = () => matchMedia('(max-width: 767px)').matches
 function Sheet({ names, jump, clear }) {
   const { close, open, panel, id, v, reset, added, notice } = useVisit()
-  const ref = useRef(),
-    touch = useRef()
+  const ref = useRef()
+  const { state } = useLocation()
   const [title, Content] = panels[panel]
   useDialogScroll(ref)
-  const previousHeight = useRef(0)
   useLayoutEffect(() => {
     const el = ref.current,
       focus = document.activeElement
@@ -106,84 +130,7 @@ function Sheet({ names, jump, clear }) {
       focus?.focus({ preventScroll: true })
     }
   }, [])
-  useLayoutEffect(() => {
-    const el = ref.current
-    const previous = previousHeight.current
-    el.classList.remove('closing')
-    el.scrollTop = 0
-    el.querySelector('header button').focus({ preventScroll: true })
-    const observer = new ResizeObserver(() => {
-      previousHeight.current = el.offsetHeight
-    })
-    observer.observe(el)
-    const motion = gsap.context(() => {
-      if (reduced()) return
-      if (previous) {
-        gsap.fromTo(
-          el,
-          { height: previous },
-          {
-            height: el.offsetHeight,
-            duration: 0.35,
-            ease: 'power3.out',
-            clearProps: 'height',
-          },
-        )
-        gsap.from('.sheet-body', {
-          opacity: 0,
-          y: 10,
-          duration: 0.3,
-          ease: 'power2.out',
-          clearProps: 'transform,opacity',
-        })
-      } else
-        gsap.fromTo(
-          el,
-          mobile() ? { yPercent: 85, opacity: 0.35 } : { y: 38, scale: 0.95, opacity: 0 },
-          {
-            yPercent: 0,
-            y: 0,
-            scale: 1,
-            opacity: 1,
-            ease: 'power3.out',
-            duration: 0.43,
-            clearProps: 'transform,opacity',
-          },
-        )
-      if (panel === 'dish') {
-        gsap.from('.sheet-body > :is(img, .line, p, h3):not(header)', {
-          opacity: 0,
-          y: 12,
-          duration: 0.32,
-          delay: 0.09,
-          stagger: 0.035,
-          ease: 'power2.out',
-          clearProps: 'transform,opacity',
-        })
-      }
-    }, el)
-    return () => {
-      observer.disconnect()
-      gsap.killTweensOf(el)
-      motion.revert()
-      // The same native dialog may be reused after closing a nested panel.
-      gsap.set(el, { clearProps: 'opacity,transform,height' })
-    }
-  }, [panel, id])
-  function exit(done) {
-    const el = ref.current
-    if (el.classList.contains('closing')) return
-    if (reduced()) return done()
-    el.classList.add('closing')
-    gsap.to(el, {
-      ...(mobile() ? { yPercent: 100 } : { y: 22, scale: 0.97 }),
-      opacity: 0,
-      duration: 0.22,
-      ease: 'power2.in',
-      overwrite: true,
-      onComplete: done,
-    })
-  }
+  const exit = useSheetMotion(ref, panel, id, close, state?.overlay)
   const dismiss = () => exit(close)
   const browse = () => exit(() => open(null, true))
   return (
@@ -199,12 +146,6 @@ function Sheet({ names, jump, clear }) {
         if (e.target !== ref.current) return
         const { left, right, top, bottom } = ref.current.getBoundingClientRect()
         if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) dismiss()
-      }}
-      onTouchStart={(e) => (touch.current = ref.current.scrollTop <= 0 ? e.touches[0] : null)}
-      onTouchEnd={(e) => {
-        const t = e.changedTouches[0],
-          s = touch.current
-        if (s && t.clientY - s.clientY > 90 && Math.abs(t.clientX - s.clientX) < 65) dismiss()
       }}
     >
       <div className="sheet-body" key={panel + id}>
@@ -227,16 +168,7 @@ function Sheet({ names, jump, clear }) {
         ) : panel === 'categories' ? (
           <>
             {names.map((c) => (
-              <button
-                className="choice line"
-                key={c}
-                onClick={() =>
-                  exit(() => {
-                    close()
-                    requestAnimationFrame(() => requestAnimationFrame(() => jump(c)))
-                  })
-                }
-              >
+              <button className="choice line" key={c} onClick={() => exit(() => jump(c))}>
                 {c}
                 <ArrowRight />
               </button>
@@ -276,8 +208,10 @@ function Sheet({ names, jump, clear }) {
   )
 }
 function Catalogue() {
-  const { table, v, change, open, panel, bag, current, undo, modify } = useVisit()
+  const { table, v, change, open, close, panel, bag, current, undo, modify } = useVisit()
   const [query, setQuery] = useState('')
+  const [target, setTarget] = useState()
+  const pendingCategory = useRef()
   const f = v.filters
   const active = Object.values(f).filter(Boolean).length
   const hits = useMemo(() => search(query, f), [query, f])
@@ -289,13 +223,27 @@ function Catalogue() {
       .filter(([, items]) => items.length)
   }, [hits])
   function jump(c, instant = false) {
+    if (!instant && panel === 'categories') {
+      pendingCategory.current = c
+      close()
+      return
+    }
     const el = [...document.querySelectorAll('[data-category]')].find(
       (node) => node.dataset.category === c,
     )
-    el?.scrollIntoView({
-      behavior: instant || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth',
-    })
+    if (el) {
+      setTarget({ category: c })
+      el.scrollIntoView({ behavior: instant || reducedMotion.matches ? 'instant' : 'smooth' })
+    }
   }
+  // Wait for history to restore scroll and the dialog to release focus.
+  useLayoutEffect(() => {
+    if (panel || !pendingCategory.current) return
+    const category = pendingCategory.current
+    pendingCategory.current = null
+    const frame = requestAnimationFrame(() => jump(category))
+    return () => cancelAnimationFrame(frame)
+  }, [panel])
   const clear = () => {
     setQuery('')
     change({ filters: defaults })
@@ -387,8 +335,10 @@ function Catalogue() {
             </div>
           )}
         </div>
-        {groups.length > 1 && <Categories names={groups.map(([c]) => c)} jump={jump} />}
-        <div className="catalogue">
+        {groups.length > 1 && (
+          <Categories names={groups.map(([c]) => c)} jump={jump} target={target} />
+        )}
+        <Results groups={groups}>
           {!hits.length && (
             <section className="empty" role="status">
               <h2>No matching dishes</h2>
@@ -411,14 +361,14 @@ function Catalogue() {
                 <span>{items.length}</span>
               </h2>
               {restaurant.categoryImages[c] && (
-                <Photo src={restaurant.categoryImages[c]} alt={c} width="4128" height="2752" />
+                <Photo {...restaurant.categoryImages[c]} decoding="async" />
               )}
               {items.map((d) => (
-                <Row key={d.id} d={d} featured={d.featured && !query && !f.sort} />
+                <Row key={d.id} d={d} open={open} featured={d.featured && !query && !f.sort} />
               ))}
             </section>
           ))}
-        </div>
+        </Results>
         <footer className="line">
           <Link to="/">Café home</Link>
           <button className="text" onClick={() => open('wait')}>

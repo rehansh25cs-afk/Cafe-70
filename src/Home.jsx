@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Pause, Play, X } from 'lucide-react'
 import gsap from 'gsap'
 import { useDialogScroll } from './useDialogScroll'
+import { reducedMotion } from './motion'
 import { categories, byId } from './data/menu'
 import { restaurant, picks } from './data/restaurant'
 
@@ -14,22 +15,20 @@ const gallery = [
   [photos.room, 'Our café'],
   [photos.pair, 'Two skillets of pasta'],
 ]
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+let heroShown = false
 function HeroSlides() {
   const [index, setIndex] = useState(0),
-    [paused, setPaused] = useState(reduced)
-  const ref = useRef(),
-    progress = useRef(),
+    [paused, setPaused] = useState(reducedMotion.matches)
+  const progress = useRef(),
     clock = useRef(),
     start = useRef()
   const next = () => setIndex((i) => 1 - i)
   useEffect(() => {
-    const preference = matchMedia('(prefers-reduced-motion: reduce)')
     const pause = () => {
-      if (preference.matches) setPaused(true)
+      if (reducedMotion.matches) setPaused(true)
     }
-    preference.addEventListener('change', pause)
-    return () => preference.removeEventListener('change', pause)
+    reducedMotion.addEventListener('change', pause)
+    return () => reducedMotion.removeEventListener('change', pause)
   }, [])
   useLayoutEffect(() => {
     // A single timeline drives the remaining time and the slide change.
@@ -44,17 +43,7 @@ function HeroSlides() {
         onComplete: next,
       },
     )
-    const reveal =
-      !reduced() &&
-      gsap.fromTo(
-        ref.current,
-        { opacity: 0.2, x: 14 },
-        { opacity: 1, x: 0, duration: 0.48, ease: 'power2.out', clearProps: 'transform,opacity' },
-      )
-    return () => {
-      clock.current.kill()
-      if (reveal) reveal.revert()
-    }
+    return () => clock.current.kill()
   }, [index])
   useLayoutEffect(() => {
     const sync = () =>
@@ -78,7 +67,6 @@ function HeroSlides() {
     >
       <div
         className="plates"
-        ref={ref}
         onTouchStart={(e) => (start.current = e.touches[0].clientX)}
         onTouchEnd={(e) => {
           if (Math.abs(e.changedTouches[0].clientX - start.current) > 50) next()
@@ -127,55 +115,30 @@ export default function Home() {
   const [open, setOpen] = useState(false),
     [group, setGroup] = useState('table'),
     [selected, setSelected] = useState(0)
-  const box = useRef(),
+  const hero = useRef(),
+    box = useRef(),
     start = useRef()
   useDialogScroll(box)
   const move = (step) => setSelected((s) => (s + step + gallery.length) % gallery.length)
   useLayoutEffect(() => {
-    if (reduced()) return
-    const ctx = gsap.context(() => {
-      gsap.from('.hero-copy > *', {
-        opacity: 0,
-        y: 18,
-        stagger: 0.07,
-        duration: 0.58,
-        clearProps: 'transform,opacity',
-      })
-      gsap.fromTo(
-        'h1 path',
-        { strokeDasharray: 1, strokeDashoffset: 1 },
-        { strokeDashoffset: 0, duration: 0.65, delay: 0.35 },
-      )
-    })
-    const observer = new IntersectionObserver((entries) =>
-      entries.forEach(({ target, isIntersecting }) => {
-        if (isIntersecting) {
-          observer.unobserve(target)
-          gsap.from(target, { opacity: 0, y: 16, duration: 0.45, clearProps: 'transform,opacity' })
-        }
-      }),
-    )
-    document.querySelectorAll('[data-reveal]').forEach((el) => observer.observe(el))
+    if (heroShown) return
+    heroShown = true
+    if (reducedMotion.matches) return
+    const heading = hero.current.querySelector('h1')
+    const photo = hero.current.querySelector('.plates img')
+    const reveal = () => photo.classList.add('arriving')
+    const finish = (event) => event.target.classList.remove('arriving')
+    heading.classList.add('arriving')
+    if (photo.complete) reveal()
+    else photo.addEventListener('load', reveal, { once: true })
+    heading.addEventListener('animationend', finish, { once: true })
+    photo.addEventListener('animationend', finish, { once: true })
     return () => {
-      observer.disconnect()
-      ctx.revert()
+      photo.removeEventListener('load', reveal)
+      heading.removeEventListener('animationend', finish)
+      photo.removeEventListener('animationend', finish)
     }
   }, [])
-  useEffect(() => {
-    if (!reduced())
-      gsap.fromTo(
-        '#preview a',
-        { opacity: 0.1, y: 8 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.24,
-          stagger: 0.04,
-          overwrite: true,
-          clearProps: 'transform,opacity',
-        },
-      )
-  }, [group])
   return (
     <div
       className="landing"
@@ -241,7 +204,7 @@ export default function Home() {
       </div>
       <main id="main">
         <section className="night opening" aria-labelledby="hero-title">
-          <div className="hero wrap">
+          <div className="hero wrap" ref={hero}>
             <div className="hero-copy">
               <p className="eyebrow">Seawoods, Navi Mumbai</p>
               <h1 id="hero-title">
@@ -297,7 +260,7 @@ export default function Home() {
           </div>
         </nav>
         <section className="wrap section picks" id="menu">
-          <div className="heading" data-reveal>
+          <div className="heading">
             <div>
               <p className="eyebrow">From the kitchen</p>
               <h2>
@@ -312,7 +275,7 @@ export default function Home() {
             </Link>
           </div>
           <div className="pick-grid">
-            <Link to="/menu?view=help" className="pair-photo" data-reveal>
+            <Link to="/menu?view=help" className="pair-photo">
               <img
                 src="assets/pastas-177f88.webp"
                 width="556"
@@ -332,7 +295,7 @@ export default function Home() {
                 </span>
               </div>
             </Link>
-            <div className="editor" data-reveal>
+            <div className="editor">
               <div className="filters" role="group" aria-label="Featured dishes">
                 <button onClick={() => setGroup('table')} aria-pressed={group === 'table'}>
                   For the table
@@ -373,7 +336,7 @@ export default function Home() {
         </section>
         <section className="story section" id="story">
           <div className="wrap story-grid">
-            <div data-reveal>
+            <div>
               <p className="eyebrow">Our café</p>
               <h2>
                 A little corner
@@ -395,7 +358,7 @@ export default function Home() {
                 </svg>
               </a>
             </div>
-            <figure data-reveal>
+            <figure>
               <img
                 loading="lazy"
                 src="assets/room-e6c9a5.webp"
@@ -407,7 +370,7 @@ export default function Home() {
           </div>
         </section>
         <section id="gallery" className="wrap section">
-          <div className="heading" data-reveal>
+          <div className="heading">
             <div>
               <p className="eyebrow">Gallery</p>
               <h2>
@@ -438,7 +401,7 @@ export default function Home() {
               }
             }}
           >
-            <button data-reveal aria-label="Enlarge the sandwich photo">
+            <button aria-label="Enlarge the sandwich photo">
               <img
                 src="assets/toast-b4062b.webp"
                 width="4128"
@@ -450,7 +413,7 @@ export default function Home() {
                 <use href="#up" />
               </svg>
             </button>
-            <button data-reveal aria-label="Enlarge the café interior">
+            <button aria-label="Enlarge the café interior">
               <img
                 src="assets/tables-d13eab.webp"
                 width="754"
@@ -462,7 +425,7 @@ export default function Home() {
                 <use href="#up" />
               </svg>
             </button>
-            <button data-reveal aria-label="Enlarge the pasta photo">
+            <button aria-label="Enlarge the pasta photo">
               <img
                 src="assets/penne-c85dcb.webp"
                 width="1200"
@@ -478,7 +441,7 @@ export default function Home() {
         </section>
         <section id="visit" className="night">
           <div className="wrap section visit-grid">
-            <div data-reveal>
+            <div>
               <p className="eyebrow">Visit us</p>
               <h2>
                 See you at
@@ -505,7 +468,7 @@ export default function Home() {
                 </a>
               </div>
             </div>
-            <dl data-reveal>
+            <dl>
               <div>
                 <dt>Find us</dt>
                 <dd>

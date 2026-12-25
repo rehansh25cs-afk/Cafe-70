@@ -1,6 +1,7 @@
 import { Heart, Minus, Plus, X, ChevronRight, ChevronDown } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import { useVisit } from './visit'
+import { reducedMotion } from '../motion'
 import { money, pairing, spent, track } from './engine'
 
 export function Disclosure({ title, children }) {
@@ -9,7 +10,7 @@ export function Disclosure({ title, children }) {
   function toggle(event) {
     const details = event.currentTarget.parentElement
     const body = content.current
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (reducedMotion.matches) {
       animation.current?.cancel()
       animation.current = null
       details.classList.remove('collapsing')
@@ -63,6 +64,20 @@ export function Photo({ src, alt, eager = false, ...props }) {
     />
   )
 }
+export function DishPhoto({ d, eager = false }) {
+  if (!d.images[0]) return null
+  return (
+    <span className="dish-photo" data-photo={d.id}>
+      <Photo
+        src={d.images[0]}
+        alt={d.photoAlt || d.name}
+        style={{ objectPosition: d.photoPosition }}
+        decoding="async"
+        eager={eager}
+      />
+    </span>
+  )
+}
 export function Step({ value, min = 1, max = 99, onChange, label }) {
   return (
     <div className="step">
@@ -84,6 +99,9 @@ export function Step({ value, min = 1, max = 99, onChange, label }) {
     </div>
   )
 }
+const SavedIcon = memo(Heart)
+const AddIcon = memo(Plus)
+
 export function HeartButton({ d }) {
   const { v, favorite } = useVisit()
   const on = v.saved.includes(d.id)
@@ -94,7 +112,7 @@ export function HeartButton({ d }) {
       className="love"
       onClick={() => favorite(d.id)}
     >
-      <Heart key={String(on)} fill={on ? 'currentColor' : 'none'} />
+      <SavedIcon key={String(on)} fill={on ? 'currentColor' : 'none'} />
     </button>
   )
 }
@@ -114,18 +132,17 @@ export function QuickAdd({ d }) {
     <Step label={d.name} value={bag[d.id]} min={0} onChange={(n) => quantity(d.id, n)} />
   ) : (
     <button className="quick" aria-label={'Add ' + d.name} onClick={() => add([d.id])}>
-      Add <Plus />
+      Add <AddIcon />
     </button>
   )
 }
-export function Row({ d, featured = false }) {
-  const { open } = useVisit()
+// Unchanged cards can skip filter renders. The action buttons still
+// subscribe to visit changes for saved state and quantities.
+export const Row = memo(function Row({ d, featured = false, open }) {
   return (
-    <article className={'dish' + (featured ? ' feature' : '')}>
+    <article data-dish={d.id} className={'dish' + (featured ? ' feature' : '')}>
       <button className="read" onClick={() => open(d.id)} aria-label={'View ' + d.name}>
-        {d.images[0] && (
-          <Photo src={d.images[0]} alt={d.name} width="1200" height="800" eager={featured} />
-        )}
+        <DishPhoto d={d} eager={featured} />
         <span className="line">
           <strong>{d.name}</strong>
           <i className="leader" />
@@ -145,7 +162,7 @@ export function Row({ d, featured = false }) {
       </div>
     </article>
   )
-}
+})
 export function Suggestion({ dish, qty = 1 }) {
   const { v, bag, add, change, open } = useVisit()
   const cost = dish ? dish.price * qty : 0

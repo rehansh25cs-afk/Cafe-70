@@ -1,4 +1,4 @@
-﻿import { createContext, useContext, useState, useEffect } from 'react'
+﻿import { createContext, useCallback, useContext, useState, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { restaurant } from '../data/restaurant'
 import { byId } from '../data/menu'
@@ -57,15 +57,17 @@ export function Visit({ children, table }) {
       sessionStorage.setItem(restaurant.id + '-table', table)
     } catch {}
   }, [v, key, table])
-  function open(view, replace = false) {
-    const params = new URLSearchParams({ table })
-    if (query.has('category')) params.set('category', query.get('category'))
-    if (view) params.set(Object.hasOwn(byId, view) ? 'dish' : 'view', view)
-    nav(
-      { search: '?' + params },
-      { replace, state: { overlay: view && (!replace || loc.state?.overlay) } },
-    )
-  }
+  const category = query.get('category')
+  const overlay = loc.state?.overlay
+  const open = useCallback(
+    (view, replace = false) => {
+      const params = new URLSearchParams({ table })
+      if (category !== null) params.set('category', category)
+      if (view) params.set(Object.hasOwn(byId, view) ? 'dish' : 'view', view)
+      nav({ search: '?' + params }, { replace, state: { overlay: view && (!replace || overlay) } })
+    },
+    [category, nav, overlay, table],
+  )
   const close = () => (loc.state?.overlay ? nav(-1) : open(null, true))
   function modify(contents, removed = false) {
     setUndo(removed ? { current, previous: bag } : null)

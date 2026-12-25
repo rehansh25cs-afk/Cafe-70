@@ -26,6 +26,15 @@
   a {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
+    transition:
+      color 200ms,
+      background-color 200ms,
+      transform 200ms var(--ease-out),
+      scale var(--press);
+  }
+  :is(button:enabled, a):active {
+    opacity: 0.8;
+    scale: 0.97;
   }
   button {
     min-width: 44px;
@@ -81,10 +90,6 @@
     gap: 10px;
     min-height: 44px;
     font-weight: 630;
-    transition:
-      color 0.25s,
-      background-color 0.25s,
-      transform 0.25s;
   }
   .pill {
     padding: 0 26px;
@@ -320,9 +325,6 @@
     background: var(--sign);
     transform-origin: left;
   }
-  .slide-title:is(:hover, :focus-visible) .icon {
-    transform: translate(3px, -3px);
-  }
   .slide-title {
     display: flex;
     align-items: center;
@@ -493,7 +495,7 @@
     cursor: zoom-in;
   }
   .gallery img {
-    transition: transform 0.6s;
+    transition: transform 250ms var(--ease-out);
   }
   .gallery .icon {
     position: absolute;
@@ -564,7 +566,10 @@
   .footer-inner span {
     margin-right: auto;
   }
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .slide-title:hover .icon {
+      transform: translate(3px, -3px);
+    }
     .pill:hover,
     .circle:hover,
     .pair-photo:hover .circle {
@@ -870,8 +875,8 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
+    :is(button:enabled, a):active {
+      scale: none;
     }
     *,
     *::before,
@@ -917,10 +922,28 @@ html:has(.landing) {
   scroll-behavior: smooth;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .hero h1.arriving {
+    animation: hero-in 300ms var(--ease-out);
+  }
+  .hero .plates img.arriving {
+    animation: hero-in 350ms 50ms var(--ease-out) backwards;
+  }
+  @keyframes hero-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  .landing #preview a {
+    transition: opacity 200ms var(--ease-out), scale var(--press);
+    @starting-style {
+      opacity: 0.55;
+    }
+  }
   .qr main,
   .qr article,
   .landing .mast:has([aria-expanded='true']) nav {
-    animation: content-in 0.34s var(--ease-out);
+    animation: content-in 200ms var(--ease-out);
   }
   @keyframes content-in {
     from {
@@ -929,7 +952,7 @@ html:has(.landing) {
     }
   }
   #lightbox[open] img {
-    animation: gallery-in 0.4s var(--ease-out);
+    animation: gallery-in 250ms var(--ease-out);
   }
   @keyframes gallery-in {
     from {

@@ -4,7 +4,7 @@ import { byId, categories } from '../data/menu'
 import { restaurant } from '../data/restaurant'
 import { defaults, money, options, spent, remaining, track } from './engine'
 import { useVisit } from './visit'
-import { Diet, Disclosure, HeartButton, Photo, QuickAdd, Row, Step, Suggestion } from './Items'
+import { Diet, Disclosure, DishPhoto, HeartButton, Photo, QuickAdd, Row, Step, Suggestion } from './Items'
 
 export function DishDetails() {
   const { v, id, open, add } = useVisit(),
@@ -16,7 +16,7 @@ export function DishDetails() {
   useEffect(() => track('dish_viewed', { id }), [id])
   return (
     <>
-      {d.images[0] && <Photo src={d.images[0]} alt={d.name} width="1200" height="800" eager />}
+      <DishPhoto d={d} eager />
       <div className="line">
         <h2>{d.name}</h2>
         <b>{money(d.price)}</b>
@@ -300,7 +300,7 @@ export function Saved() {
       {v.saved.length > 1 && <p>Select two or three dishes to compare.</p>}
       {v.saved.map((k) => (
         <section key={k}>
-          <Row d={byId[k]} />
+          <Row d={byId[k]} open={open} />
           {v.saved.length > 1 && (
             <label className="check">
               <input
