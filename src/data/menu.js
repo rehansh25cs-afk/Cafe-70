@@ -275,6 +275,34 @@ const rows = [
 // Position the featured dish within the original café photo, including
 // when several dishes appear together. See PHOTO-SOURCES.md for provenance.
 const dishPhotos = {
+  corn: {
+    src: '/assets/cheesy-corn-bites.webp',
+    alt: 'Golden cheesy corn bites with a creamy dipping sauce',
+  },
+  wedges: {
+    src: '/assets/potato-wedges.webp',
+    alt: 'Seasoned golden potato wedges with herbs',
+  },
+  chicken: {
+    src: '/assets/chicken-white-sauce.webp',
+    alt: 'Chicken pasta in creamy white sauce with herbs',
+  },
+  chickenRed: {
+    src: '/assets/chicken-red-sauce.webp',
+    alt: 'Chicken pasta in tomato red sauce with herbs and grated cheese',
+  },
+  smilies: {
+    src: '/assets/potato-smilies.jpg',
+    alt: 'Golden potato smiley faces served with ketchup',
+  },
+  poppers: {
+    src: '/assets/jalapeno-poppers.jpg',
+    alt: 'Golden jalapeno poppers with cheese filling and dip',
+  },
+  rolls: {
+    src: '/assets/veg-spring-rolls.jpg',
+    alt: 'Crisp vegetable spring rolls with sweet chili dip',
+  },
   white: { src: restaurant.photos.feature, alt: 'White sauce penne with grated cheese and toast' },
   red: {
     src: restaurant.photos.pair,

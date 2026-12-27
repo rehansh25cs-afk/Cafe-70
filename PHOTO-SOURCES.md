@@ -4,6 +4,10 @@ The original pack came from [Café 70° on Zomato](https://www.zomato.com/mumbai
 
 | Menu placement | Source | Notes for the café |
 | --- | --- | --- |
+| Cheesy Corn Bites | User-provided photo | Added to `public/assets/cheesy-corn-bites.webp` |
+| Potato Wedges | User-provided photo | Added to `public/assets/potato-wedges.webp` |
+| Chicken White Sauce Pasta | User-provided photo | Added to `public/assets/chicken-white-sauce.webp` |
+| Chicken Red Sauce Pasta | User-provided photo | Added to `public/assets/chicken-red-sauce.webp` |
 | White Sauce Pasta | [Original gallery](https://b.zmtcdn.com/data/pictures/5/19058095/7c8f2356860c823abd6257ead0b2a278.jpg) | Existing menu photo |
 | Red Sauce Pasta | [Original gallery](https://b.zmtcdn.com/data/pictures/chains/5/19058095/b0d4bab7e3849962e14c140e526c9b6d.jpeg) | Foreground skillet from the café's pasta pairing |
 | Classic Fries | [Ashwini's review](https://b.zmtcdn.com/data/reviews_photos/2ad/0d3a8c9ade00a532366b68020724f2ad_1576564709.jpg) | The review names Classic Fries |
@@ -20,8 +24,8 @@ Add approved images to `public/assets` and put their paths and alt text in `dish
 
 | Section | Dishes needing individual photos |
 | --- | --- |
-| Pasta | Chicken White Sauce Pasta, Chicken Red Sauce Pasta |
-| Appetizers | Cheesy Corn Bites, Potato Wedges, Potato Smilies, Jalapeno Poppers, Veg Spring Rolls |
+| Pasta | White Sauce Pasta, Red Sauce Pasta |
+| Appetizers | Potato Smilies, Jalapeno Poppers, Veg Spring Rolls |
 | Fries | Cheesy Fries, Masala Fries, Peri Peri Fries, Cheesy Peri Peri Fries, Mexican Fries, Chilli Cheese Fries |
 | Sandwiches | Vegetable Club Sandwich, Chicken Mayo Sandwich, Classic Cheese Grilled, Chocolate Bite Sandwich |
 | Garlic Bread | Cheese Garlic Bread |
